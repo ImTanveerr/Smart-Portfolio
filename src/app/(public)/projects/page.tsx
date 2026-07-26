@@ -29,7 +29,7 @@ export default async function ProjectsPage({
   return (
     <div className="space-y-8">
       <Reveal className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Projects</h1>
         <p className="text-lg text-muted-foreground">Things I&apos;ve built.</p>
       </Reveal>
 

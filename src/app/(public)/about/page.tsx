@@ -18,7 +18,7 @@ export default async function AboutPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <Reveal>
-        <h1 className="text-3xl font-semibold tracking-tight">About</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">About</h1>
       </Reveal>
       <Reveal delay={0.05}>
         <MarkdownContent

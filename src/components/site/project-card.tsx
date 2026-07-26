@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { FolderGit2 } from "lucide-react";
+import { ArrowUpRight, FolderGit2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -12,10 +12,16 @@ type ProjectCardData = {
   techStack: { name: string; slug: string }[];
 };
 
-export function ProjectCard({ project }: { project: ProjectCardData }) {
+export function ProjectCard({
+  project,
+  index,
+}: {
+  project: ProjectCardData;
+  index?: number;
+}) {
   return (
     <Link href={`/projects/${project.slug}`} className="group block h-full">
-      <Card className="h-full gap-0 py-0 ring-foreground/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-[var(--accent-a)]/30">
+      <Card className="glass h-full gap-0 py-0 ring-0 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-a)]/40 hover:shadow-xl hover:shadow-black/10 dark:hover:shadow-black/30">
         <div className="relative aspect-video w-full overflow-hidden rounded-t-xl bg-muted">
           {project.coverImage ? (
             <Image
@@ -30,9 +36,18 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
               <FolderGit2 className="size-8 text-muted-foreground" strokeWidth={1.5} />
             </div>
           )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+          {typeof index === "number" && (
+            <span className="glass-strong absolute top-3 left-3 flex size-8 items-center justify-center rounded-full font-mono text-xs text-foreground">
+              {String(index).padStart(2, "0")}
+            </span>
+          )}
+          <span className="absolute right-3 bottom-3 flex size-8 translate-y-2 items-center justify-center rounded-full bg-white text-black opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+            <ArrowUpRight className="size-4" />
+          </span>
         </div>
         <CardContent className="space-y-2 py-4">
-          <h2 className="font-semibold tracking-tight group-hover:text-[var(--accent-a)] dark:group-hover:text-[var(--accent-b)]">
+          <h2 className="font-heading text-lg font-semibold tracking-tight group-hover:text-[var(--accent-a)] dark:group-hover:text-[var(--accent-b)]">
             {project.title}
           </h2>
           <p className="line-clamp-2 text-base text-muted-foreground">{project.summary}</p>

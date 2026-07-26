@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Download, FileText, FolderGit2, Newspaper } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Download, FileText, FolderGit2, Newspaper, User } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getProfile } from "@/lib/profile";
-import { ProjectCard } from "@/components/site/project-card";
+import { getSocialLinks } from "@/lib/social-links";
+import { ProjectSpotlight } from "@/components/site/project-spotlight";
 import { PostCard } from "@/components/site/post-card";
 import { EmptyState } from "@/components/site/empty-state";
 import { ProfileHero } from "@/components/site/profile-hero";
@@ -25,7 +27,7 @@ export default async function HomePage() {
     prisma.skill.findMany({ orderBy: { name: "asc" } }),
   ]);
 
-  const [featuredProjects, latestPosts] = await Promise.all([
+  const [featuredProjects, latestPosts, totalProjects, totalPosts] = await Promise.all([
     prisma.project.findMany({
       where: { featured: true },
       orderBy: { order: "asc" },
@@ -38,17 +40,38 @@ export default async function HomePage() {
       take: profile?.postsCount ?? 3,
       include: { tags: true },
     }),
+    prisma.project.count(),
+    prisma.post.count({ where: { published: true } }),
   ]);
+
+  const socialLinks = getSocialLinks(profile);
+  const aboutCards = [
+    {
+      label: "Skills",
+      body: `${skills.length} tools and technologies across frontend, backend, and DevOps.`,
+      value: skills.length,
+    },
+    {
+      label: "Projects shipped",
+      body: `${totalProjects} projects built, from small experiments to full products.`,
+      value: totalProjects,
+    },
+    {
+      label: "Articles written",
+      body: `${totalPosts} posts published, sharing what I've learned along the way.`,
+      value: totalPosts,
+    },
+  ].filter((stat) => stat.value > 0);
 
   return (
     <div>
-      <ProfileHero profile={profile} />
+      <ProfileHero profile={profile} skills={skills} />
 
       {skills.length > 0 && (
         <SectionBand tinted>
-          <section id="skills" className="scroll-mt-24 space-y-6">
+          <section id="skills" className="scroll-mt-24 space-y-8">
             <Reveal>
-              <SectionHeading eyebrow="Toolbox" title="Skills" />
+              <SectionHeading title="Skills" />
             </Reveal>
             <SkillsSection skills={skills} />
           </section>
@@ -56,10 +79,9 @@ export default async function HomePage() {
       )}
 
       <SectionBand>
-        <section id="projects" className="scroll-mt-24 space-y-6">
+        <section id="projects" className="scroll-mt-24 space-y-14 sm:space-y-20">
           <Reveal>
             <SectionHeading
-              eyebrow="Selected work"
               title="Featured projects"
               action={
                 <Link
@@ -79,22 +101,17 @@ export default async function HomePage() {
               description="Mark a project as featured from the admin panel to have it show up here."
             />
           ) : (
-            <StaggerGroup className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredProjects.map((project) => (
-                <StaggerItem key={project.id}>
-                  <ProjectCard project={project} />
-                </StaggerItem>
-              ))}
-            </StaggerGroup>
+            featuredProjects.map((project, i) => (
+              <ProjectSpotlight key={project.id} project={project} index={i + 1} />
+            ))
           )}
         </section>
       </SectionBand>
 
       <SectionBand tinted>
-        <section id="blog" className="scroll-mt-24 space-y-6">
+        <section id="blog" className="scroll-mt-24 space-y-8">
           <Reveal>
             <SectionHeading
-              eyebrow="Writing"
               title="Latest posts"
               action={
                 <Link
@@ -114,10 +131,10 @@ export default async function HomePage() {
               description="Publish a post from the admin panel to have it show up here."
             />
           ) : (
-            <StaggerGroup className="space-y-6">
-              {latestPosts.map((post) => (
+            <StaggerGroup className="divide-y divide-border/60">
+              {latestPosts.map((post, i) => (
                 <StaggerItem key={post.id}>
-                  <PostCard post={post} />
+                  <PostCard post={post} index={i + 1} />
                 </StaggerItem>
               ))}
             </StaggerGroup>
@@ -126,32 +143,108 @@ export default async function HomePage() {
       </SectionBand>
 
       <SectionBand last>
-        <section id="about" className="scroll-mt-24 space-y-6">
+        <section id="about" className="scroll-mt-24 space-y-14">
           <Reveal>
-            <SectionHeading eyebrow="Get to know me" title="About" />
+            <SectionHeading title="About" />
           </Reveal>
-          <Reveal delay={0.05}>
-            <MarkdownContent
-              content={
-                profile?.aboutContent ||
-                "Add your bio from the admin panel (Profile section) to fill in this section."
-              }
-            />
-          </Reveal>
-          {profile?.resumeUrl && (
-            <Reveal delay={0.1} className="flex flex-wrap gap-3">
-              <Button
-                variant="outline"
-                nativeButton={false}
-                render={<a href="/api/resume" target="_blank" rel="noopener noreferrer" />}
-              >
-                <FileText />
-                View resume
-              </Button>
-              <Button nativeButton={false} render={<a href="/api/resume?download=1" />}>
-                <Download />
-                Download resume
-              </Button>
+
+          <div className="grid gap-12 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-center">
+            <Reveal className="mx-auto w-full max-w-xs space-y-4">
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border-2 border-[var(--accent-a)]/60 bg-muted">
+                <span
+                  aria-hidden
+                  className="absolute -top-1.5 -left-1.5 size-5 border-t-2 border-l-2 border-[var(--accent-a)]"
+                />
+                <span
+                  aria-hidden
+                  className="absolute -top-1.5 -right-1.5 size-5 border-t-2 border-r-2 border-[var(--accent-a)]"
+                />
+                <span
+                  aria-hidden
+                  className="absolute -bottom-1.5 -left-1.5 size-5 border-b-2 border-l-2 border-[var(--accent-a)]"
+                />
+                <span
+                  aria-hidden
+                  className="absolute -right-1.5 -bottom-1.5 size-5 border-r-2 border-b-2 border-[var(--accent-a)]"
+                />
+
+                {profile?.avatarImage ? (
+                  <Image
+                    src={profile.avatarImage}
+                    alt={profile?.name ?? "Profile"}
+                    fill
+                    sizes="20rem"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="flex size-full items-center justify-center">
+                    <User className="size-16 text-muted-foreground" strokeWidth={1.5} />
+                  </div>
+                )}
+              </div>
+
+              {(profile?.resumeUrl || socialLinks.length > 0) && (
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  {profile?.resumeUrl && (
+                    <>
+                      <Button
+                        variant="outline"
+                        nativeButton={false}
+                        render={<a href="/api/resume" target="_blank" rel="noopener noreferrer" />}
+                      >
+                        <FileText />
+                        View resume
+                      </Button>
+                      <Button nativeButton={false} render={<a href="/api/resume?download=1" />}>
+                        <Download />
+                        Download resume
+                      </Button>
+                    </>
+                  )}
+                  {socialLinks.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target={link.href.startsWith("http") ? "_blank" : undefined}
+                      rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                      aria-label={link.label}
+                      className="glass flex size-10 items-center justify-center rounded-full text-muted-foreground transition-all hover:-translate-y-0.5 hover:text-foreground"
+                    >
+                      <link.icon className="size-4" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </Reveal>
+
+            <Reveal delay={0.05} className="text-center md:text-left">
+              <MarkdownContent
+                content={
+                  profile?.aboutContent ||
+                  "Add your bio from the admin panel (Profile section) to fill in this section."
+                }
+              />
+            </Reveal>
+          </div>
+
+          {aboutCards.length > 0 && (
+            <Reveal delay={0.1}>
+              <div className="grid divide-y divide-border/60 border-y border-border/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {aboutCards.map((card) => (
+                  <div
+                    key={card.label}
+                    className="space-y-1.5 py-6 text-center first:pt-0 sm:px-8 sm:py-2 sm:text-left sm:first:pl-0"
+                  >
+                    <p className="font-heading text-4xl font-extrabold tracking-tight text-[var(--accent-a)]">
+                      {card.value}
+                    </p>
+                    <h3 className="font-heading text-sm font-bold tracking-wide uppercase">
+                      {card.label}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">{card.body}</p>
+                  </div>
+                ))}
+              </div>
             </Reveal>
           )}
         </section>

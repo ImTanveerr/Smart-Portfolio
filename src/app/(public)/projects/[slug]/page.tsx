@@ -67,7 +67,7 @@ export default async function ProjectDetailPage({
       )}
 
       <Reveal delay={0.05} className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{project.title}</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">{project.title}</h1>
         <p className="text-lg text-muted-foreground">{project.summary}</p>
       </Reveal>
 

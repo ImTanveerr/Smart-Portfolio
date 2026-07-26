@@ -15,7 +15,7 @@ export function TagPills({
         <Link
           key={tag.slug}
           href={`${basePath}?tag=${tag.slug}`}
-          className="rounded-full bg-muted px-3 py-1 font-mono text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          className="inner-glass rounded-full px-3 py-1 font-mono text-xs text-muted-foreground transition-colors hover:border-[var(--accent-a)]/40 hover:text-foreground"
         >
           {tag.name}
         </Link>

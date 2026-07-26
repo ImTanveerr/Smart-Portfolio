@@ -77,7 +77,7 @@ export default async function PostDetailPage({
             })}
           </time>
         )}
-        <h1 className="text-3xl font-semibold tracking-tight">{post.title}</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">{post.title}</h1>
       </Reveal>
 
       <TagPills tags={post.tags} basePath="/blog" />

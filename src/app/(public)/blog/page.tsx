@@ -32,7 +32,7 @@ export default async function BlogPage({
   return (
     <div className="max-w-2xl space-y-8">
       <Reveal className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Blog</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Blog</h1>
         <p className="text-lg text-muted-foreground">Writing on software engineering topics.</p>
       </Reveal>
 
@@ -52,10 +52,10 @@ export default async function BlogPage({
           description={tag ? undefined : "Publish one from the admin panel."}
         />
       ) : (
-        <StaggerGroup className="space-y-6">
-          {posts.map((post) => (
+        <StaggerGroup className="divide-y divide-border/60">
+          {posts.map((post, i) => (
             <StaggerItem key={post.id}>
-              <PostCard post={post} />
+              <PostCard post={post} index={i + 1} />
             </StaggerItem>
           ))}
         </StaggerGroup>

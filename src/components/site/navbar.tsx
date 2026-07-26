@@ -44,17 +44,15 @@ export function Navbar({ name }: { name?: string | null }) {
     <header className="sticky top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
       <div
         className={cn(
-          "relative mx-auto flex max-w-3xl items-center justify-between rounded-full border px-3 py-2 transition-all duration-300 sm:px-4",
-          scrolled
-            ? "border-border bg-background/85 shadow-md shadow-black/5 backdrop-blur-md"
-            : "border-border/50 bg-background/60 backdrop-blur-sm"
+          "glass-strong relative mx-auto flex max-w-3xl items-center justify-between rounded-full px-3 py-2 transition-shadow duration-300 sm:px-4",
+          scrolled && "shadow-lg shadow-black/10 dark:shadow-black/30"
         )}
       >
         <Link href="/" className="flex items-center gap-2">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent-a)] to-[var(--accent-b)] text-xs font-semibold text-white">
             {getInitials(name)}
           </span>
-          <span className="hidden text-sm font-semibold tracking-tight sm:inline">
+          <span className="hidden font-heading text-sm font-semibold tracking-tight sm:inline">
             {name || "Portfolio"}
           </span>
         </Link>
@@ -118,7 +116,7 @@ export function Navbar({ name }: { name?: string | null }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="mx-auto mt-2 max-w-3xl overflow-hidden rounded-2xl border border-border bg-background/95 shadow-lg backdrop-blur-md md:hidden"
+            className="glass-strong mx-auto mt-2 max-w-3xl overflow-hidden rounded-2xl shadow-lg md:hidden"
           >
             <div className="flex flex-col gap-1 p-2">
               {links.map((link) => (
