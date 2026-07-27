@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { DecorativeIcons, type IconSpec } from "@/components/site/decorative-icons";
 
 export function SectionBand({
   tinted,
   last,
+  icons,
   children,
   className,
 }: {
@@ -13,6 +15,7 @@ export function SectionBand({
   // treatment is reserved for the navbar, see navbar.tsx.
   tinted?: boolean;
   last?: boolean;
+  icons?: IconSpec[];
   children: ReactNode;
   className?: string;
 }) {
@@ -27,6 +30,7 @@ export function SectionBand({
               : "bottom-[-14%] left-[5%] bg-[radial-gradient(closest-side,var(--accent-a),transparent)] opacity-[0.05] dark:opacity-[0.07]"
           )}
         />
+        {icons && <DecorativeIcons icons={icons} />}
       </div>
       <div className={cn("relative mx-auto max-w-5xl", className)}>{children}</div>
     </div>

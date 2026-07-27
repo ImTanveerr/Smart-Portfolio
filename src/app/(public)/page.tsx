@@ -1,6 +1,20 @@
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight, Download, FileText, FolderGit2, Newspaper, User } from "lucide-react";
+import {
+  ArrowRight,
+  Boxes,
+  Braces,
+  Code2,
+  Coffee,
+  Download,
+  FileText,
+  FolderGit2,
+  GitBranch,
+  Heart,
+  Layers,
+  Newspaper,
+  PenLine,
+  Sparkles,
+} from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getProfile } from "@/lib/profile";
 import { getSocialLinks } from "@/lib/social-links";
@@ -8,6 +22,7 @@ import { ProjectSpotlight } from "@/components/site/project-spotlight";
 import { PostCard } from "@/components/site/post-card";
 import { EmptyState } from "@/components/site/empty-state";
 import { ProfileHero } from "@/components/site/profile-hero";
+import { HomePhotoTravel, PhotoFrame } from "@/components/site/home-photo-travel";
 import { MarkdownContent } from "@/components/site/markdown-content";
 import { SkillsSection } from "@/components/site/skills-section";
 import { SectionHeading } from "@/components/site/section-heading";
@@ -15,6 +30,28 @@ import { SectionBand } from "@/components/site/section-band";
 import { Reveal } from "@/components/site/reveal";
 import { StaggerGroup, StaggerItem } from "@/components/site/stagger";
 import { Button } from "@/components/ui/button";
+
+// Purely decorative glyphs scattered behind each section - see
+// decorative-icons.tsx. Themed per section just for variety, not meant as
+// literal callouts.
+const skillsIcons = [
+  { Icon: Code2, className: "top-[10%] right-[8%] size-14 rotate-6" },
+  { Icon: Braces, className: "bottom-[15%] right-[20%] size-12 -rotate-6" },
+];
+const projectsIcons = [
+  { Icon: Layers, className: "top-[8%] left-[8%] size-14 -rotate-6" },
+  { Icon: GitBranch, className: "bottom-[10%] right-[10%] size-12 rotate-12" },
+  { Icon: Boxes, className: "top-[45%] right-[4%] size-11 rotate-6" },
+];
+const blogIcons = [
+  { Icon: PenLine, className: "top-[12%] right-[12%] size-12 rotate-12" },
+  { Icon: Newspaper, className: "bottom-[12%] left-[10%] size-14 -rotate-6" },
+];
+const aboutIcons = [
+  { Icon: Sparkles, className: "top-[10%] right-[15%] size-12 rotate-6" },
+  { Icon: Heart, className: "bottom-[20%] right-[8%] size-11 -rotate-12" },
+  { Icon: Coffee, className: "top-[50%] left-[4%] size-12 rotate-12" },
+];
 
 // Otherwise Next.js prerenders this page statically at build time (no params/
 // searchParams to signal dynamic rendering), so newly published content
@@ -64,11 +101,11 @@ export default async function HomePage() {
   ].filter((stat) => stat.value > 0);
 
   return (
-    <div>
+    <HomePhotoTravel profile={profile}>
       <ProfileHero profile={profile} skills={skills} />
 
       {skills.length > 0 && (
-        <SectionBand tinted>
+        <SectionBand tinted icons={skillsIcons}>
           <section id="skills" className="scroll-mt-24 space-y-8">
             <Reveal>
               <SectionHeading title="Skills" />
@@ -78,7 +115,7 @@ export default async function HomePage() {
         </SectionBand>
       )}
 
-      <SectionBand>
+      <SectionBand icons={projectsIcons}>
         <section id="projects" className="scroll-mt-24 space-y-14 sm:space-y-20">
           <Reveal>
             <SectionHeading
@@ -108,7 +145,7 @@ export default async function HomePage() {
         </section>
       </SectionBand>
 
-      <SectionBand tinted>
+      <SectionBand tinted icons={blogIcons}>
         <section id="blog" className="scroll-mt-24 space-y-8">
           <Reveal>
             <SectionHeading
@@ -142,7 +179,7 @@ export default async function HomePage() {
         </section>
       </SectionBand>
 
-      <SectionBand last>
+      <SectionBand last icons={aboutIcons}>
         <section id="about" className="scroll-mt-24 space-y-14">
           <Reveal>
             <SectionHeading title="About" />
@@ -150,37 +187,13 @@ export default async function HomePage() {
 
           <div className="grid gap-12 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-center">
             <Reveal className="mx-auto w-full max-w-xs space-y-4">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border-2 border-[var(--accent-a)]/60 bg-muted">
-                <span
-                  aria-hidden
-                  className="absolute -top-1.5 -left-1.5 size-5 border-t-2 border-l-2 border-[var(--accent-a)]"
-                />
-                <span
-                  aria-hidden
-                  className="absolute -top-1.5 -right-1.5 size-5 border-t-2 border-r-2 border-[var(--accent-a)]"
-                />
-                <span
-                  aria-hidden
-                  className="absolute -bottom-1.5 -left-1.5 size-5 border-b-2 border-l-2 border-[var(--accent-a)]"
-                />
-                <span
-                  aria-hidden
-                  className="absolute -right-1.5 -bottom-1.5 size-5 border-r-2 border-b-2 border-[var(--accent-a)]"
-                />
-
-                {profile?.avatarImage ? (
-                  <Image
-                    src={profile.avatarImage}
-                    alt={profile?.name ?? "Profile"}
-                    fill
-                    sizes="20rem"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center">
-                    <User className="size-16 text-muted-foreground" strokeWidth={1.5} />
-                  </div>
-                )}
+              {/* Empty marker the size of the photo - HomePhotoTravel
+                  measures this to know where the travelling photo ends up.
+                  The PhotoFrame here is just the static fallback for mobile
+                  (where the travel overlay is disabled) and for the instant
+                  before it's measured. */}
+              <div id="about-photo-slot" className="relative aspect-[4/5] w-full lg:invisible">
+                <PhotoFrame profile={profile} />
               </div>
 
               {(profile?.resumeUrl || socialLinks.length > 0) && (
@@ -249,6 +262,6 @@ export default async function HomePage() {
           )}
         </section>
       </SectionBand>
-    </div>
+    </HomePhotoTravel>
   );
 }
