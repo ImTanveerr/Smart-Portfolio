@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/require-admin";
-import { uploadRawFileToCloudinary } from "@/lib/cloudinary";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { uploadRawFileToCloudinary } from "@/lib/services/cloudinary";
 
-const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+const MAX_SIZE_BYTES = 4 * 1024 * 1024; // 4MB - Vercel rejects request bodies over 4.5MB
 
 export async function POST(request: Request) {
   try {
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   }
 
   if (file.size > MAX_SIZE_BYTES) {
-    return NextResponse.json({ error: "File must be under 10MB" }, { status: 400 });
+    return NextResponse.json({ error: "File must be under 4MB" }, { status: 400 });
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());

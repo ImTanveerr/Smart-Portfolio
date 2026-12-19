@@ -1,6 +1,6 @@
-import { getProfile } from "@/lib/profile";
-import { ProfileForm } from "@/components/admin/profile-form";
-import { AdminPageHeader } from "@/components/admin/page-header";
+import { getProfile } from "@/lib/content/profile";
+import { ProfileForm } from "@/components/admin/content/profile-form";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
 
 export default async function AdminProfilePage() {
   const profile = await getProfile();
@@ -28,6 +28,7 @@ export default async function AdminProfilePage() {
           resumeUrl: profile?.resumeUrl ?? "",
           projectsCount: profile?.projectsCount ?? 3,
           postsCount: profile?.postsCount ?? 3,
+          showGithubActivity: profile?.showGithubActivity ?? true,
         }}
       />
     </div>

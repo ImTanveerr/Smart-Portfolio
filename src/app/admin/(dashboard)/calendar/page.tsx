@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { CalendarManager } from "@/components/admin/calendar-manager";
-import { AdminPageHeader } from "@/components/admin/page-header";
+import { CalendarManager } from "@/components/admin/tasks/calendar-manager";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
 import { toDateKey } from "@/lib/date";
-import { ensureRecurringOccurrences } from "@/lib/recurrence";
+import { ensureRecurringOccurrences } from "@/lib/tasks/recurrence";
 
 export default async function AdminCalendarPage() {
   // Tops recurring series back up to the generation horizon before reading,

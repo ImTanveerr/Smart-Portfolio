@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { postSchema, type PostFormValues } from "@/lib/validations";
-import { resolveTags } from "@/lib/tags";
-import { requireAdmin } from "@/lib/require-admin";
+import { resolveTags } from "@/lib/content/tags";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { revalidateSite } from "@/lib/content/revalidate";
 import type { ActionResult } from "@/lib/actions/types";
 
 export async function createPost(values: PostFormValues): Promise<ActionResult> {
@@ -36,8 +36,7 @@ export async function createPost(values: PostFormValues): Promise<ActionResult> 
     },
   });
 
-  revalidatePath("/admin/posts");
-  revalidatePath("/blog");
+  revalidateSite();
   return { success: true };
 }
 
@@ -76,8 +75,7 @@ export async function updatePost(id: string, values: PostFormValues): Promise<Ac
     },
   });
 
-  revalidatePath("/admin/posts");
-  revalidatePath("/blog");
+  revalidateSite();
   return { success: true };
 }
 
@@ -86,7 +84,6 @@ export async function deletePost(id: string): Promise<ActionResult> {
 
   await prisma.post.delete({ where: { id } });
 
-  revalidatePath("/admin/posts");
-  revalidatePath("/blog");
+  revalidateSite();
   return { success: true };
 }

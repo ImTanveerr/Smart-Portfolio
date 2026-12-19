@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { skillSchema, type SkillFormValues } from "@/lib/validations";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { revalidateSite } from "@/lib/content/revalidate";
 import type { ActionResult } from "@/lib/actions/types";
 
 export async function createSkill(values: SkillFormValues): Promise<ActionResult> {
@@ -22,8 +22,7 @@ export async function createSkill(values: SkillFormValues): Promise<ActionResult
 
   await prisma.skill.create({ data });
 
-  revalidatePath("/admin/skills");
-  revalidatePath("/");
+  revalidateSite();
   return { success: true };
 }
 
@@ -35,8 +34,7 @@ export async function updateSkillCategory(
 
   await prisma.skill.update({ where: { id }, data: { category } });
 
-  revalidatePath("/admin/skills");
-  revalidatePath("/");
+  revalidateSite();
   return { success: true };
 }
 
@@ -45,7 +43,6 @@ export async function deleteSkill(id: string): Promise<ActionResult> {
 
   await prisma.skill.delete({ where: { id } });
 
-  revalidatePath("/admin/skills");
-  revalidatePath("/");
+  revalidateSite();
   return { success: true };
 }

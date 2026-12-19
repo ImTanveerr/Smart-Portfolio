@@ -2,9 +2,9 @@ import Link from "next/link";
 import { FolderKanban, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { deleteProject } from "@/lib/actions/projects";
-import { DeleteButton } from "@/components/admin/delete-button";
-import { AdminPageHeader } from "@/components/admin/page-header";
-import { EmptyState } from "@/components/site/empty-state";
+import { DeleteButton } from "@/components/admin/shared/delete-button";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
+import { EmptyState } from "@/components/site/shared/empty-state";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,9 +60,7 @@ export default async function AdminProjectsPage() {
                   <TableCell className="text-muted-foreground">
                     {project.techStack.map((tag) => tag.name).join(", ") || "—"}
                   </TableCell>
-                  <TableCell>
-                    {project.featured ? <Badge>Featured</Badge> : "—"}
-                  </TableCell>
+                  <TableCell>{project.featured ? <Badge>Featured</Badge> : "—"}</TableCell>
                   <TableCell className="text-muted-foreground">
                     {project.updatedAt.toLocaleDateString()}
                   </TableCell>

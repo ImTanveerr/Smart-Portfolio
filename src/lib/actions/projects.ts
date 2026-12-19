@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { projectSchema, type ProjectFormValues } from "@/lib/validations";
-import { resolveTags } from "@/lib/tags";
-import { requireAdmin } from "@/lib/require-admin";
+import { resolveTags } from "@/lib/content/tags";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { revalidateSite } from "@/lib/content/revalidate";
 import type { ActionResult } from "@/lib/actions/types";
 
 export async function createProject(values: ProjectFormValues): Promise<ActionResult> {
@@ -28,24 +28,22 @@ export async function createProject(values: ProjectFormValues): Promise<ActionRe
       title: data.title,
       slug: data.slug,
       summary: data.summary,
+      impact: data.impact || null,
       description: data.description,
       coverImage: data.coverImage || null,
       repoUrl: data.repoUrl || null,
       liveUrl: data.liveUrl || null,
       featured: data.featured,
+      order: data.order,
       techStack: { connect: techStack },
     },
   });
 
-  revalidatePath("/admin/projects");
-  revalidatePath("/projects");
+  revalidateSite();
   return { success: true };
 }
 
-export async function updateProject(
-  id: string,
-  values: ProjectFormValues
-): Promise<ActionResult> {
+export async function updateProject(id: string, values: ProjectFormValues): Promise<ActionResult> {
   await requireAdmin();
 
   const parsed = projectSchema.safeParse(values);
@@ -67,17 +65,18 @@ export async function updateProject(
       title: data.title,
       slug: data.slug,
       summary: data.summary,
+      impact: data.impact || null,
       description: data.description,
       coverImage: data.coverImage || null,
       repoUrl: data.repoUrl || null,
       liveUrl: data.liveUrl || null,
       featured: data.featured,
+      order: data.order,
       techStack: { set: techStack },
     },
   });
 
-  revalidatePath("/admin/projects");
-  revalidatePath("/projects");
+  revalidateSite();
   return { success: true };
 }
 
@@ -86,7 +85,6 @@ export async function deleteProject(id: string): Promise<ActionResult> {
 
   await prisma.project.delete({ where: { id } });
 
-  revalidatePath("/admin/projects");
-  revalidatePath("/projects");
+  revalidateSite();
   return { success: true };
 }

@@ -20,6 +20,25 @@ export function addDays(date: Date, days: number): Date {
   return copy;
 }
 
+// Adds one calendar month, clamped to the last day of a shorter month. A plain
+// setMonth(+1) on Jan 31 overflows to Mar 3 and skips February entirely.
+export function addMonthToKey(key: string): string {
+  const [year, month, day] = key.split("-").map(Number);
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return toDateKey(new Date(year, month, Math.min(day, lastDay)));
+}
+
+// Fixed locale and time zone so server and browser render identical text;
+// otherwise React reports a hydration mismatch for visitors elsewhere.
+export function formatPublishDate(date: Date, month: "short" | "long" = "short"): string {
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month,
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function addDaysToKey(key: string, days: number): string {
   return toDateKey(addDays(fromDateKey(key), days));
 }

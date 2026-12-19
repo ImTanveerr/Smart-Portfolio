@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
-import { siteUrl } from "@/lib/site";
+import { demos } from "@/lib/site/demos";
+import { siteUrl } from "@/lib/site/config";
 
 // Otherwise this is prerendered statically at build time and new
 // projects/posts wouldn't appear until the next deploy.
@@ -20,7 +21,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/projects`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/blog`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/about`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${siteUrl}/contact`, changeFrequency: "yearly", priority: 0.3 },
   ];
+
+  const demoRoutes: MetadataRoute.Sitemap = demos.map((demo) => ({
+    url: `${siteUrl}${demo.href}`,
+    changeFrequency: "yearly",
+    priority: 0.5,
+  }));
 
   const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
     url: `${siteUrl}/projects/${project.slug}`,
@@ -36,5 +44,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...projectRoutes, ...postRoutes];
+  return [...staticRoutes, ...demoRoutes, ...projectRoutes, ...postRoutes];
 }

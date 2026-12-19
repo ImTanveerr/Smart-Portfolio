@@ -213,12 +213,72 @@
   animation: marquee 26s linear infinite;
 }
 
+/* Underline that draws in from the left. It reacts to the whole link, button or
+   card around the text, so the text doesn't have to be hit exactly. */
+.underline-grow {
+  padding-bottom: 2px;
+  margin-bottom: -2px;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  transition: background-size 0.3s ease-out;
+}
+:is(a, button):focus-visible .underline-grow {
+  background-size: 100% 2px;
+}
+@media (hover: hover) {
+  :is(a, button, .group):hover .underline-grow {
+    background-size: 100% 2px;
+  }
+}
+
+/* The site's own cursor: a dot, with a ring around it over anything clickable.
+   Text fields keep the normal text cursor. Outside the layers on purpose, so
+   it wins over the cursor utilities in the ui components. */
+@media (pointer: fine) {
+  html,
+  .cursor-default {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='6' fill='%23ff4b4b' stroke='white' stroke-width='2'/%3E%3Ccircle cx='10' cy='10' r='7.5' fill='none' stroke='black' stroke-opacity='.35'/%3E%3C/svg%3E")
+        10 10,
+      auto;
+  }
+  :is(
+    a,
+    button,
+    label,
+    summary,
+    [role="button"],
+    [role="option"],
+    [role="checkbox"],
+    [role="switch"]
+  ),
+  .cursor-pointer {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='10' fill='%23ff4b4b' fill-opacity='.25' stroke='%23ff4b4b' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='4' fill='%23ff4b4b' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E")
+        14 14,
+      pointer;
+  }
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+/* The hero uses CSS rather than Motion so it starts with the first paint,
+   before any JavaScript has loaded. Same curve as src/lib/motion.ts. */
+.hero-enter {
+  animation: hero-enter 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .animate-drift,
-  .animate-marquee {
+  .animate-marquee,
+  .hero-enter {
     animation: none;
   }
 }

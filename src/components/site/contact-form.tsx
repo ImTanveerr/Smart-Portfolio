@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2 } from "lucide-react";
 import {
   contactMessageSchema,
-  PROJECT_TYPES,
+  CONTACT_TOPICS,
+  FREELANCE_TOPIC,
   BUDGET_RANGES,
   type ContactMessageFormValues,
 } from "@/lib/validations";
 import { submitContactMessage } from "@/lib/actions/contact";
+import { Appear } from "@/components/motion/appear";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,11 +33,14 @@ export function ContactForm() {
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ContactMessageFormValues>({
     resolver: zodResolver(contactMessageSchema),
     defaultValues: { name: "", email: "", projectType: "", budget: "", message: "", website: "" },
   });
+
+  const isFreelance = useWatch({ control, name: "projectType" }) === FREELANCE_TOPIC;
 
   async function onSubmit(values: ContactMessageFormValues) {
     setServerError(null);
@@ -51,13 +56,13 @@ export function ContactForm() {
 
   if (submitted) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
+      <Appear className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
         <CheckCircle2 className="size-8 text-[var(--accent-a)]" />
         <p className="font-medium">Thanks — message sent.</p>
         <p className="max-w-sm text-muted-foreground">
           I&apos;ll get back to you within a day or two.
         </p>
-      </div>
+      </Appear>
     );
   }
 
@@ -88,17 +93,24 @@ export function ContactForm() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
-          <Label htmlFor="projectType">Project type</Label>
+          <Label htmlFor="projectType">What is this about?</Label>
           <Controller
             control={control}
             name="projectType"
             render={({ field }) => (
-              <Select value={field.value || undefined} onValueChange={field.onChange}>
+              <Select
+                value={field.value || null}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  // Don't submit a budget left over from a hidden field.
+                  if (value !== FREELANCE_TOPIC) setValue("budget", "");
+                }}
+              >
                 <SelectTrigger id="projectType" className="w-full">
                   <SelectValue placeholder="Select one" />
                 </SelectTrigger>
                 <SelectContent>
-                  {PROJECT_TYPES.map((type) => (
+                  {CONTACT_TOPICS.map((type) => (
                     <SelectItem key={type} value={type}>
                       {type}
                     </SelectItem>
@@ -108,35 +120,37 @@ export function ContactForm() {
             )}
           />
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="budget">Budget</Label>
-          <Controller
-            control={control}
-            name="budget"
-            render={({ field }) => (
-              <Select value={field.value || undefined} onValueChange={field.onChange}>
-                <SelectTrigger id="budget" className="w-full">
-                  <SelectValue placeholder="Select a range" />
-                </SelectTrigger>
-                <SelectContent>
-                  {BUDGET_RANGES.map((range) => (
-                    <SelectItem key={range} value={range}>
-                      {range}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
+        {isFreelance && (
+          <Appear className="space-y-1">
+            <Label htmlFor="budget">Budget</Label>
+            <Controller
+              control={control}
+              name="budget"
+              render={({ field }) => (
+                <Select value={field.value || null} onValueChange={field.onChange}>
+                  <SelectTrigger id="budget" className="w-full">
+                    <SelectValue placeholder="Select a range" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BUDGET_RANGES.map((range) => (
+                      <SelectItem key={range} value={range}>
+                        {range}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Appear>
+        )}
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="message">Project details</Label>
+        <Label htmlFor="message">Message</Label>
         <Textarea
           id="message"
           rows={6}
-          placeholder="What are you looking to build, and when do you need it by?"
+          placeholder="The role or project, the team, and the timeline."
           {...register("message")}
         />
         {errors.message && <p className="text-sm text-destructive">{errors.message.message}</p>}

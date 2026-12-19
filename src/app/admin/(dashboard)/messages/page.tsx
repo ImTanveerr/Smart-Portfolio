@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { AdminPageHeader } from "@/components/admin/page-header";
-import { EmptyState } from "@/components/site/empty-state";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
+import { EmptyState } from "@/components/site/shared/empty-state";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -54,9 +54,7 @@ export default async function AdminMessagesPage() {
                     <Link href={`/admin/messages/${message.id}`} className="hover:underline">
                       {message.name}
                     </Link>
-                    <div className="text-sm font-normal text-muted-foreground">
-                      {message.email}
-                    </div>
+                    <div className="text-sm font-normal text-muted-foreground">{message.email}</div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {message.projectType || "—"}

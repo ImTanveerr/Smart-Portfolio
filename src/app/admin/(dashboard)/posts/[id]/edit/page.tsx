@@ -1,13 +1,9 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { PostForm } from "@/components/admin/post-form";
-import { AdminPageHeader } from "@/components/admin/page-header";
+import { PostForm } from "@/components/admin/content/post-form";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
 
-export default async function EditPostPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const post = await prisma.post.findUnique({

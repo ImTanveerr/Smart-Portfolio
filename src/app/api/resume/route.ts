@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProfile } from "@/lib/profile";
+import { getProfile } from "@/lib/content/profile";
 
 // Proxies the resume through our own domain instead of linking straight to
 // Cloudinary, so we control the Content-Disposition header ourselves

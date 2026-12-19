@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AmbientBackground } from "@/components/site/ambient-background";
+import { AmbientBackground } from "@/components/site/layout/ambient-background";
 
 export const metadata: Metadata = {
   robots: {
