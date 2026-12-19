@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Newspaper, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { deletePost } from "@/lib/actions/posts";
-import { DeleteButton } from "@/components/admin/delete-button";
-import { AdminPageHeader } from "@/components/admin/page-header";
-import { EmptyState } from "@/components/site/empty-state";
+import { DeleteButton } from "@/components/admin/shared/delete-button";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
+import { EmptyState } from "@/components/site/shared/empty-state";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -78,10 +78,7 @@ export default async function AdminPostsPage() {
                       >
                         Edit
                       </Button>
-                      <DeleteButton
-                        onDelete={deletePost.bind(null, post.id)}
-                        itemLabel="post"
-                      />
+                      <DeleteButton onDelete={deletePost.bind(null, post.id)} itemLabel="post" />
                     </div>
                   </TableCell>
                 </TableRow>

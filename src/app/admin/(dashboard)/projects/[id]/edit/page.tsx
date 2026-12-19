@@ -1,13 +1,9 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { ProjectForm } from "@/components/admin/project-form";
-import { AdminPageHeader } from "@/components/admin/page-header";
+import { ProjectForm } from "@/components/admin/content/project-form";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
 
-export default async function EditProjectPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const project = await prisma.project.findUnique({
@@ -26,11 +22,13 @@ export default async function EditProjectPage({
           title: project.title,
           slug: project.slug,
           summary: project.summary,
+          impact: project.impact ?? "",
           description: project.description,
           coverImage: project.coverImage ?? "",
           repoUrl: project.repoUrl ?? "",
           liveUrl: project.liveUrl ?? "",
           featured: project.featured,
+          order: project.order,
           techStack: project.techStack.map((tag) => tag.name).join(", "),
         }}
       />

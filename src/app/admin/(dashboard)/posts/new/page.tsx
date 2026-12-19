@@ -1,5 +1,5 @@
-import { PostForm } from "@/components/admin/post-form";
-import { AdminPageHeader } from "@/components/admin/page-header";
+import { PostForm } from "@/components/admin/content/post-form";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
 
 export default function NewPostPage() {
   return (

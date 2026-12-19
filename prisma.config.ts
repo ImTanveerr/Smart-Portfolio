@@ -10,9 +10,9 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // CLI-only (migrate/generate). The session-mode pooler supports the
-    // prepared statements/DDL that migrations need; the app itself uses
-    // DATABASE_URL (transaction pooler) via a driver adapter at runtime.
+    // CLI-only (migrate/generate). Must be a direct connection, since
+    // migrations can fail through a transaction pooler. The app itself uses
+    // DATABASE_URL via a driver adapter at runtime.
     url: process.env["DIRECT_URL"],
   },
 });

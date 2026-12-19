@@ -1,0 +1,2 @@
+# Third-party AI tooling; keeps GitHub from reporting this repo as Python.
+.claude/** linguist-vendored

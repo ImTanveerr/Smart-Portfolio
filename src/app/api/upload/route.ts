@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/require-admin";
-import { uploadImageToCloudinary } from "@/lib/cloudinary";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { uploadImageToCloudinary } from "@/lib/services/cloudinary";
 
 const MAX_SIZE_BYTES = 4 * 1024 * 1024; // 4MB, comfortably under Vercel's request body limit
 

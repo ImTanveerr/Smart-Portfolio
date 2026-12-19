@@ -4,13 +4,9 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { taskSchema, type TaskFormValues } from "@/lib/validations";
-import { requireAdmin } from "@/lib/require-admin";
-import { addDays, fromDateKey, toDateKey } from "@/lib/date";
-import {
-  addRecurrenceInterval,
-  MAX_GENERATED_OCCURRENCES,
-  RECURRENCE_HORIZON_DAYS,
-} from "@/lib/recurrence";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { fromDateKey, toDateKey } from "@/lib/date";
+import { occurrenceKeys } from "@/lib/tasks/occurrences";
 import type { ActionResult } from "@/lib/actions/types";
 
 function revalidateTaskPages() {
@@ -38,21 +34,15 @@ export async function createTask(values: TaskFormValues): Promise<ActionResult> 
 
   if (data.recurrence !== "NONE" && data.dueDate) {
     // Materialize occurrences up front rather than computing them on the
-    // fly - see src/lib/recurrence.ts for why, and how they're kept topped
+    // fly - see src/lib/tasks/recurrence.ts for why, and how they're kept topped
     // up over time.
     const seriesId = randomUUID();
-    const horizonKey = toDateKey(addDays(new Date(), RECURRENCE_HORIZON_DAYS));
-    const rows: (typeof base & {
-      recurrence: TaskFormValues["recurrence"];
-      seriesId: string;
-      dueDate: Date;
-    })[] = [];
-
-    let cursor = data.dueDate;
-    while (cursor <= horizonKey && rows.length < MAX_GENERATED_OCCURRENCES) {
-      rows.push({ ...base, recurrence: data.recurrence, seriesId, dueDate: fromDateKey(cursor) });
-      cursor = addRecurrenceInterval(cursor, data.recurrence);
-    }
+    const rows = occurrenceKeys(data.dueDate, data.recurrence).map((dateKey) => ({
+      ...base,
+      recurrence: data.recurrence,
+      seriesId,
+      dueDate: fromDateKey(dateKey),
+    }));
 
     await prisma.task.createMany({ data: rows });
   } else {
@@ -81,7 +71,10 @@ export async function toggleTask(id: string, done: boolean): Promise<ActionResul
 export async function updateTask(
   id: string,
   values: Partial<
-    Pick<TaskFormValues, "title" | "notes" | "priority" | "tags" | "dueDate" | "startTime" | "endTime">
+    Pick<
+      TaskFormValues,
+      "title" | "notes" | "priority" | "tags" | "dueDate" | "startTime" | "endTime"
+    >
   >
 ): Promise<ActionResult> {
   await requireAdmin();

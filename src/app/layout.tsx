@@ -1,7 +1,9 @@
+import { CursorRing } from "@/components/motion/cursor-ring";
+import { MotionProvider } from "@/components/motion/motion-provider";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist_Mono, Inter } from "next/font/google";
-import { ThemeProvider } from "@/components/theme-provider";
-import { siteUrl } from "@/lib/site";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { siteUrl } from "@/lib/site/config";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,10 +24,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: {
-    default: "Portfolio",
-    template: "%s | Portfolio",
-  },
+  title: "Portfolio",
   description: "Software engineer portfolio — projects and blog.",
 };
 
@@ -41,8 +40,16 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        {/* Scroll-reveal animations start at opacity 0; without JavaScript
+            they would never finish and the content would stay invisible. */}
+        <noscript>
+          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
+          <MotionProvider>
+            {children}
+            <CursorRing />
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

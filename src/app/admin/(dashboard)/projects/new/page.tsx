@@ -1,5 +1,5 @@
-import { ProjectForm } from "@/components/admin/project-form";
-import { AdminPageHeader } from "@/components/admin/page-header";
+import { ProjectForm } from "@/components/admin/content/project-form";
+import { AdminPageHeader } from "@/components/admin/shared/page-header";
 
 export default function NewProjectPage() {
   return (

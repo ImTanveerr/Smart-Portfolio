@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { profileSchema, type ProfileFormValues } from "@/lib/validations";
-import { requireAdmin } from "@/lib/require-admin";
-import { PROFILE_ID } from "@/lib/profile";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { revalidateSite } from "@/lib/content/revalidate";
+import { PROFILE_ID } from "@/lib/content/profile";
 import type { ActionResult } from "@/lib/actions/types";
 
 export async function updateProfile(values: ProfileFormValues): Promise<ActionResult> {
@@ -32,6 +32,7 @@ export async function updateProfile(values: ProfileFormValues): Promise<ActionRe
     resumeUrl: data.resumeUrl || null,
     projectsCount: data.projectsCount,
     postsCount: data.postsCount,
+    showGithubActivity: data.showGithubActivity,
   };
 
   await prisma.profile.upsert({
@@ -40,8 +41,6 @@ export async function updateProfile(values: ProfileFormValues): Promise<ActionRe
     create: { id: PROFILE_ID, ...fields },
   });
 
-  revalidatePath("/admin/profile");
-  revalidatePath("/");
-  revalidatePath("/about");
+  revalidateSite();
   return { success: true };
 }

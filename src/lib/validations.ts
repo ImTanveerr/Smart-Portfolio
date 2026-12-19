@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+// A full URL, or a file in public/ such as "/projects/tourguide.png".
+const coverImageField = z
+  .url("Must be a valid URL")
+  .or(z.string().regex(/^\/[\w-][\w./-]*$/, "Must be a valid URL"))
+  .optional()
+  .or(z.literal(""));
+
 export const projectSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
   slug: z
@@ -7,11 +14,17 @@ export const projectSchema = z.object({
     .min(1, "Slug is required")
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and hyphens only"),
   summary: z.string().min(1, "Summary is required").max(300),
+  impact: z.string().trim().max(160, "Keep it under 160 characters").optional(),
   description: z.string().min(1, "Description is required"),
-  coverImage: z.url("Must be a valid URL").optional().or(z.literal("")),
+  coverImage: coverImageField,
   repoUrl: z.url("Must be a valid URL").optional().or(z.literal("")),
   liveUrl: z.url("Must be a valid URL").optional().or(z.literal("")),
   featured: z.boolean(),
+  order: z
+    .number("Enter a whole number")
+    .int("Enter a whole number")
+    .min(0, "Must be 0 or more")
+    .max(999, "Must be 999 or less"),
   techStack: z.string().optional(),
 });
 
@@ -25,7 +38,7 @@ export const postSchema = z.object({
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and hyphens only"),
   excerpt: z.string().max(300).optional().or(z.literal("")),
   content: z.string().min(1, "Content is required"),
-  coverImage: z.url("Must be a valid URL").optional().or(z.literal("")),
+  coverImage: coverImageField,
   published: z.boolean(),
   tags: z.string().optional(),
 });
@@ -56,6 +69,7 @@ export const profileSchema = z.object({
     .int("Must be a whole number")
     .min(1, "Must be at least 1")
     .max(12, "Must be 12 or fewer"),
+  showGithubActivity: z.boolean(),
 });
 
 // z.coerce.number() (used by projectsCount/postsCount) accepts a string as
@@ -66,13 +80,22 @@ export const profileSchema = z.object({
 export type ProfileFormValues = z.infer<typeof profileSchema>;
 export type ProfileFormInput = z.input<typeof profileSchema>;
 
-export const SKILL_CATEGORIES = ["FRONTEND", "BACKEND", "DEVOPS", "OTHER"] as const;
+export const SKILL_CATEGORIES = [
+  "LANGUAGE",
+  "FRONTEND",
+  "BACKEND",
+  "DATABASE",
+  "TOOLS",
+  "OTHER",
+] as const;
 
 export const SKILL_CATEGORY_LABELS: Record<(typeof SKILL_CATEGORIES)[number], string> = {
+  LANGUAGE: "Programming language",
   FRONTEND: "Frontend",
   BACKEND: "Backend",
-  DEVOPS: "DevOps",
-  OTHER: "Other",
+  DATABASE: "Database",
+  TOOLS: "Tools",
+  OTHER: "Others",
 };
 
 export const skillSchema = z.object({
@@ -82,6 +105,33 @@ export const skillSchema = z.object({
 
 export type SkillFormValues = z.infer<typeof skillSchema>;
 
+export const MAX_QUESTION_LENGTH = 500;
+
+export const SECTION_LAYOUT_VALUES = ["TIMELINE", "CARDS", "QUOTES"] as const;
+
+export const sectionSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(60),
+  layout: z.enum(SECTION_LAYOUT_VALUES),
+  visible: z.boolean(),
+  showInNav: z.boolean(),
+});
+
+export type SectionFormValues = z.infer<typeof sectionSchema>;
+
+export const sectionItemSchema = z.object({
+  title: z.string().trim().min(1, "The first field is required").max(150),
+  subtitle: z.string().max(150).optional().or(z.literal("")),
+  period: z.string().max(60).optional().or(z.literal("")),
+  body: z.string().max(3000).optional().or(z.literal("")),
+  linkUrl: z
+    .url({ protocol: /^https?$/, error: "Link must start with http:// or https://" })
+    .optional()
+    .or(z.literal("")),
+  imageUrl: z.url("Must be a valid URL").optional().or(z.literal("")),
+});
+
+export type SectionItemFormValues = z.infer<typeof sectionItemSchema>;
+
 export const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH"] as const;
 
 export const TASK_PRIORITY_LABELS: Record<(typeof TASK_PRIORITIES)[number], string> = {
@@ -90,7 +140,7 @@ export const TASK_PRIORITY_LABELS: Record<(typeof TASK_PRIORITIES)[number], stri
   HIGH: "High",
 };
 
-export const TASK_RECURRENCES = ["NONE", "DAILY", "WEEKLY", "MONTHLY"] as const;
+const TASK_RECURRENCES = ["NONE", "DAILY", "WEEKLY", "MONTHLY"] as const;
 
 export const TASK_RECURRENCE_LABELS: Record<(typeof TASK_RECURRENCES)[number], string> = {
   NONE: "Doesn't repeat",
@@ -100,17 +150,13 @@ export const TASK_RECURRENCE_LABELS: Record<(typeof TASK_RECURRENCES)[number], s
 };
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const timeField = z
-  .string()
-  .regex(TIME_RE, "Use 24h HH:mm")
-  .optional()
-  .or(z.literal(""));
+const timeField = z.string().regex(TIME_RE, "Use 24h HH:mm").optional().or(z.literal(""));
 
 // `dueDate` is a plain "yyyy-mm-dd" string (what an <input type="date">
 // holds, and what the quick-add parser produces). Left empty, the task has
 // no deadline; set, it also appears on the admin calendar for that day. See
 // src/lib/date.ts for the day-key helpers. `startTime`/`endTime` are plain
-// "HH:mm" 24h strings - see src/lib/time.ts.
+// "HH:mm" 24h strings - see src/lib/tasks/time.ts.
 export const taskSchema = z
   .object({
     title: z.string().min(1, "Title is required").max(200),
@@ -137,8 +183,21 @@ export const taskSchema = z
 
 export type TaskFormValues = z.infer<typeof taskSchema>;
 
-export const PROJECT_TYPES = ["Website", "Web app", "Mobile app", "Other"] as const;
-export const BUDGET_RANGES = ["< $1,000", "$1,000 - $5,000", "$5,000 - $10,000", "$10,000+", "Not sure yet"] as const;
+// Stored in ContactMessage.projectType, which predates the non-freelance topics.
+export const FREELANCE_TOPIC = "Freelance project";
+export const CONTACT_TOPICS = [
+  "Full-time role",
+  "Contract role",
+  FREELANCE_TOPIC,
+  "Something else",
+] as const;
+export const BUDGET_RANGES = [
+  "< $1,000",
+  "$1,000 - $5,000",
+  "$5,000 - $10,000",
+  "$10,000+",
+  "Not sure yet",
+] as const;
 
 // Submitted from the public /contact page by anonymous visitors - the only
 // form on the site that isn't behind admin auth. `website` is a honeypot: a
@@ -149,7 +208,7 @@ export const contactMessageSchema = z.object({
   email: z.email("Must be a valid email"),
   projectType: z.string().max(50).optional().or(z.literal("")),
   budget: z.string().max(50).optional().or(z.literal("")),
-  message: z.string().min(1, "Tell me a bit about your project").max(5000),
+  message: z.string().min(1, "Please write a short message").max(5000),
   // Deliberately permissive (no max(0)/empty-only constraint): a filled-in
   // value needs to pass validation and reach the action's own check, which
   // silently drops it - if this field rejected it here instead, the bot

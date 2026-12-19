@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/motion/count-up";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -6,8 +7,6 @@ import {
   Code2,
   Coffee,
   Download,
-  FileText,
-  FolderGit2,
   GitBranch,
   Heart,
   Layers,
@@ -16,25 +15,38 @@ import {
   Sparkles,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getProfile } from "@/lib/profile";
-import { getSocialLinks } from "@/lib/social-links";
-import { ProjectSpotlight } from "@/components/site/project-spotlight";
-import { PostCard } from "@/components/site/post-card";
-import { EmptyState } from "@/components/site/empty-state";
-import { ProfileHero } from "@/components/site/profile-hero";
-import { HomePhotoTravel, PhotoFrame } from "@/components/site/home-photo-travel";
-import { MarkdownContent } from "@/components/site/markdown-content";
-import { SkillsSection } from "@/components/site/skills-section";
-import { SectionHeading } from "@/components/site/section-heading";
-import { SectionBand } from "@/components/site/section-band";
-import { Reveal } from "@/components/site/reveal";
-import { StaggerGroup, StaggerItem } from "@/components/site/stagger";
+import { GithubActivity } from "@/components/site/home/github-activity";
+import { getProfileGithubActivity } from "@/lib/content/profile";
+import { getSkillIcon } from "@/lib/site/skill-icons";
+import {
+  customSectionId,
+  getContentCounts,
+  getCustomSections,
+  getFeaturedProjects,
+  getPublishedPosts,
+} from "@/lib/content/queries";
+import { siteUrl } from "@/lib/site/config";
+import { siteOwner } from "@/lib/site/owner";
+import { getProfile } from "@/lib/content/profile";
+import { getSocialLinks } from "@/lib/site/social-links";
+import { ProjectSpotlight } from "@/components/site/home/project-spotlight";
+import { PostCard } from "@/components/site/blog/post-card";
+import { ProfileHero } from "@/components/site/home/profile-hero";
+import { PhotoFrame } from "@/components/site/home/photo-frame";
+import { MarkdownContent } from "@/components/site/shared/markdown-content";
+import { StackSection } from "@/components/site/home/stack-section";
+import { SectionHeading } from "@/components/site/layout/section-heading";
+import { CustomSection } from "@/components/site/home/custom-section";
+import { SectionBand } from "@/components/site/layout/section-band";
+import { Reveal } from "@/components/motion/reveal";
+import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
+import { ResumePreview } from "@/components/site/shared/resume-preview";
 import { Button } from "@/components/ui/button";
 
 // Purely decorative glyphs scattered behind each section - see
 // decorative-icons.tsx. Themed per section just for variety, not meant as
 // literal callouts.
-const skillsIcons = [
+const stackIcons = [
   { Icon: Code2, className: "top-[10%] right-[8%] size-14 rotate-6" },
   { Icon: Braces, className: "bottom-[15%] right-[20%] size-12 -rotate-6" },
 ];
@@ -53,10 +65,11 @@ const aboutIcons = [
   { Icon: Coffee, className: "top-[50%] left-[4%] size-12 rotate-12" },
 ];
 
-// Otherwise Next.js prerenders this page statically at build time (no params/
-// searchParams to signal dynamic rendering), so newly published content
-// wouldn't show up here until the next deploy.
-export const dynamic = "force-dynamic";
+// Served from cache and refreshed hourly; admin edits clear it immediately
+// (see revalidateSite).
+export const revalidate = 3600;
+
+export const metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [profile, skills] = await Promise.all([
@@ -64,86 +77,107 @@ export default async function HomePage() {
     prisma.skill.findMany({ orderBy: { name: "asc" } }),
   ]);
 
-  const [featuredProjects, latestPosts, totalProjects, totalPosts] = await Promise.all([
-    prisma.project.findMany({
-      where: { featured: true },
-      orderBy: { order: "asc" },
-      take: profile?.projectsCount ?? 3,
-      include: { techStack: true },
-    }),
-    prisma.post.findMany({
-      where: { published: true },
-      orderBy: { publishedAt: "desc" },
-      take: profile?.postsCount ?? 3,
-      include: { tags: true },
-    }),
-    prisma.project.count(),
-    prisma.post.count({ where: { published: true } }),
+  const [featuredProjects, latestPosts, counts, customSections] = await Promise.all([
+    getFeaturedProjects(profile?.projectsCount ?? 3),
+    getPublishedPosts(profile?.postsCount ?? 3),
+    getContentCounts(),
+    getCustomSections(),
   ]);
+
+  const activity = await getProfileGithubActivity();
 
   const socialLinks = getSocialLinks(profile);
   const aboutCards = [
     {
-      label: "Skills",
-      body: `${skills.length} tools and technologies across frontend, backend, and DevOps.`,
+      label: "Technologies",
+      body: "The stack I build with.",
       value: skills.length,
     },
     {
-      label: "Projects shipped",
-      body: `${totalProjects} projects built, from small experiments to full products.`,
-      value: totalProjects,
+      label: "Projects",
+      body: "Each with a write-up of what I built.",
+      value: counts.projects,
     },
     {
       label: "Articles written",
-      body: `${totalPosts} posts published, sharing what I've learned along the way.`,
-      value: totalPosts,
+      body: "Notes on what I've learned along the way.",
+      value: counts.posts,
     },
   ].filter((stat) => stat.value > 0);
 
+  const personJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: profile?.name || siteOwner.name,
+    jobTitle: profile?.title || siteOwner.title,
+    url: siteUrl,
+    image: profile?.avatarImage || undefined,
+    sameAs: socialLinks.map((link) => link.href).filter((href) => href.startsWith("http")),
+    knowsAbout: skills.map((skill) => skill.name),
+  };
+
   return (
-    <HomePhotoTravel profile={profile}>
-      <ProfileHero profile={profile} skills={skills} />
+    <>
+      <script
+        type="application/ld+json"
+        // Escaping "<" stops profile text from closing the script tag early.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(personJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <ProfileHero
+        profile={profile}
+        skills={skills}
+        projectSlugs={featuredProjects.map((project) => project.slug)}
+      />
 
       {skills.length > 0 && (
-        <SectionBand tinted icons={skillsIcons}>
-          <section id="skills" className="scroll-mt-24 space-y-8">
+        <SectionBand tinted icons={stackIcons}>
+          <section id="stack" className="scroll-mt-24 space-y-8">
             <Reveal>
-              <SectionHeading title="Skills" />
+              <SectionHeading title="Stack" />
             </Reveal>
-            <SkillsSection skills={skills} />
+            <StackSection
+              skills={skills.map(({ id, name, category }) => ({
+                id,
+                name,
+                category,
+                icon: getSkillIcon(name),
+              }))}
+            />
           </section>
         </SectionBand>
       )}
 
-      <SectionBand icons={projectsIcons}>
-        <section id="projects" className="scroll-mt-24 space-y-14 sm:space-y-20">
-          <Reveal>
-            <SectionHeading
-              title="Featured projects"
-              action={
-                <Link
-                  href="/projects"
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm text-muted-foreground transition-all hover:border-[var(--accent-a)]/40 hover:text-foreground"
-                >
-                  View all
-                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              }
-            />
-          </Reveal>
-          {featuredProjects.length === 0 ? (
-            <EmptyState
-              icon={FolderGit2}
-              title="No featured projects yet"
-              description="Mark a project as featured from the admin panel to have it show up here."
-            />
-          ) : (
-            featuredProjects.map((project, i) => (
+      {featuredProjects.length > 0 && (
+        <SectionBand icons={projectsIcons}>
+          <section id="projects" className="scroll-mt-24 space-y-14 sm:space-y-20">
+            <Reveal>
+              <SectionHeading
+                title="Featured projects"
+                action={
+                  <Link
+                    href="/projects"
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm text-muted-foreground transition-all hover:border-[var(--accent-a)]/40 hover:text-foreground"
+                  >
+                    <span className="underline-grow">View all</span>
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                }
+              />
+            </Reveal>
+            {featuredProjects.map((project, i) => (
               <ProjectSpotlight key={project.id} project={project} index={i + 1} />
-            ))
-          )}
-        </section>
-      </SectionBand>
+            ))}
+          </section>
+        </SectionBand>
+      )}
+
+      {customSections.map((section, i) => (
+        <SectionBand key={section.id} tinted={i % 2 === 0}>
+          <CustomSection id={customSectionId(section.slug)} section={section} />
+        </SectionBand>
+      ))}
 
       <SectionBand tinted icons={blogIcons}>
         <section id="blog" className="scroll-mt-24 space-y-8">
@@ -151,69 +185,55 @@ export default async function HomePage() {
             <SectionHeading
               title="Latest posts"
               action={
-                <Link
-                  href="/blog"
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm text-muted-foreground transition-all hover:border-[var(--accent-a)]/40 hover:text-foreground"
-                >
-                  View all
-                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                latestPosts.length > 0 && (
+                  <Link
+                    href="/blog"
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm text-muted-foreground transition-all hover:border-[var(--accent-a)]/40 hover:text-foreground"
+                  >
+                    <span className="underline-grow">View all</span>
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                )
               }
             />
           </Reveal>
-          {latestPosts.length === 0 ? (
-            <EmptyState
-              icon={Newspaper}
-              title="No posts published yet"
-              description="Publish a post from the admin panel to have it show up here."
-            />
-          ) : (
-            <StaggerGroup className="divide-y divide-border/60">
+          {latestPosts.length > 0 ? (
+            <StaggerGroup className="grid gap-5 sm:grid-cols-2">
               {latestPosts.map((post, i) => (
                 <StaggerItem key={post.id}>
                   <PostCard post={post} index={i + 1} />
                 </StaggerItem>
               ))}
             </StaggerGroup>
+          ) : (
+            <p className="text-lg text-muted-foreground">My first article is on its way.</p>
           )}
         </section>
       </SectionBand>
 
-      <SectionBand last icons={aboutIcons}>
+      <SectionBand last={!activity} icons={aboutIcons}>
         <section id="about" className="scroll-mt-24 space-y-14">
           <Reveal>
             <SectionHeading title="About" />
           </Reveal>
 
-          <div className="grid gap-12 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-center">
-            <Reveal className="mx-auto w-full max-w-xs space-y-4">
-              {/* Empty marker the size of the photo - HomePhotoTravel
-                  measures this to know where the travelling photo ends up.
-                  The PhotoFrame here is just the static fallback for mobile
-                  (where the travel overlay is disabled) and for the instant
-                  before it's measured. */}
-              <div id="about-photo-slot" className="relative aspect-[4/5] w-full lg:invisible">
+          <div className="grid gap-12 md:grid-cols-[20rem_minmax(0,1fr)] md:items-start">
+            <Reveal scale={0.97} className="mx-auto w-full max-w-xs space-y-5 md:mx-0">
+              <div className="relative aspect-[4/5] w-full">
                 <PhotoFrame profile={profile} />
               </div>
 
-              {(profile?.resumeUrl || socialLinks.length > 0) && (
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  {profile?.resumeUrl && (
-                    <>
-                      <Button
-                        variant="outline"
-                        nativeButton={false}
-                        render={<a href="/api/resume" target="_blank" rel="noopener noreferrer" />}
-                      >
-                        <FileText />
-                        View resume
-                      </Button>
-                      <Button nativeButton={false} render={<a href="/api/resume?download=1" />}>
-                        <Download />
-                        Download resume
-                      </Button>
-                    </>
-                  )}
+              {profile?.resumeUrl && (
+                <div className="grid grid-cols-2 gap-3">
+                  <ResumePreview />
+                  <Button nativeButton={false} render={<a href="/api/resume?download=1" />}>
+                    <Download />
+                    <span className="underline-grow">Download CV</span>
+                  </Button>
+                </div>
+              )}
+              {socialLinks.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-3">
                   {socialLinks.map((link) => (
                     <a
                       key={link.label}
@@ -230,11 +250,10 @@ export default async function HomePage() {
               )}
             </Reveal>
 
-            <Reveal delay={0.05} className="text-center md:text-left">
+            <Reveal delay={0.12} className="text-center md:text-left">
               <MarkdownContent
                 content={
-                  profile?.aboutContent ||
-                  "Add your bio from the admin panel (Profile section) to fill in this section."
+                  profile?.aboutContent || profile?.description || "More about me is coming soon."
                 }
               />
             </Reveal>
@@ -246,10 +265,10 @@ export default async function HomePage() {
                 {aboutCards.map((card) => (
                   <div
                     key={card.label}
-                    className="space-y-1.5 py-6 text-center first:pt-0 sm:px-8 sm:py-2 sm:text-left sm:first:pl-0"
+                    className="space-y-1.5 py-6 text-center max-sm:first:pt-0 sm:px-8 sm:py-2 sm:text-left sm:first:pl-0"
                   >
                     <p className="font-heading text-4xl font-extrabold tracking-tight text-[var(--accent-a)]">
-                      {card.value}
+                      <CountUp value={card.value} />
                     </p>
                     <h3 className="font-heading text-sm font-bold tracking-wide uppercase">
                       {card.label}
@@ -262,6 +281,12 @@ export default async function HomePage() {
           )}
         </section>
       </SectionBand>
-    </HomePhotoTravel>
+
+      {activity && (
+        <SectionBand last tinted>
+          <GithubActivity activity={activity} />
+        </SectionBand>
+      )}
+    </>
   );
 }

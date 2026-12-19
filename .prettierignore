@@ -1,0 +1,7 @@
+.claude
+.next
+src/generated
+prisma/migrations
+pnpm-lock.yaml
+docs
+next-env.d.ts
